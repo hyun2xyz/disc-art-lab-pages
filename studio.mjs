@@ -132,7 +132,17 @@ function plan(){
     (!dvd?'<p class="callout">WAV는 디스크 기록 전용입니다. 소리로 재생하면 큰 잡음이 날 수 있습니다.</p>':'')+
     (!window.showSaveFilePicker?'<p class="callout">이 브라우저에서는 임시 공간에 만든 후 내려받습니다. 크기가 큰 파일은 Chrome 또는 Edge 데스크톱을 권장합니다. 임시 파일은 직접 비우거나 하루 뒤 이 페이지에 다시 방문하면 정리됩니다.</p>':'')+
     '<button class="primary" id="begin">'+(window.showSaveFilePicker?'저장 위치 선택':'이 기기에서 만들기')+'</button>');
-  el('begin').onclick=run;
+  el('begin').onclick=()=>run(false);
+  if(window.showSaveFilePicker&&navigator.storage?.getDirectory){
+    const alt=document.createElement('button');
+    alt.className='link';alt.id='temporary';alt.textContent='폴더 선택 없이 다운로드';
+    alt.onclick=()=>run(true);
+    body.append(alt);
+    const hint=document.createElement('p');
+    hint.className='callout';
+    hint.textContent='다운로드 방식은 브라우저 임시 공간을 사용합니다. 저장 후 임시 파일을 비우거나 하루 뒤 이 페이지에 다시 방문하면 정리됩니다.';
+    body.append(hint);
+  }
 }
 el('start').onclick=plan;
 async function stop(t){
@@ -170,13 +180,13 @@ function complete(fileName,direct){
     body.append(clear);
   }
 }
-async function run(){
+async function run(temporary){
   if(job)return;
   const t=job={}; const {kind}=state, d=media[kind], filename=name(kind==='dvd'?'iso':'wav');
   const expected=d.bytes*d.sectors+(kind==='cd'?44:0);
-  el('begin').disabled=true;el('close').hidden=true;
+  el('begin').disabled=true;if(el('temporary'))el('temporary').disabled=true;el('close').hidden=true;
   try{
-    if(window.showSaveFilePicker){
+    if(window.showSaveFilePicker&&!temporary){
       const handle=await window.showSaveFilePicker({suggestedName:filename});
       const ext=kind==='dvd'?'.iso':'.wav';
       if(!handle.name.toLowerCase().endsWith(ext))throw Error('확장자는 '+ext+'여야 합니다.');
