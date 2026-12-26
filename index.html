@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="사진이나 패턴을 CD와 DVD 기록면에 그려보세요. 이미지 변환과 기록 파일 생성은 브라우저 안에서 이뤄집니다.">
+<title>Disc Art Lab — 디스크 디자인</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="studio.css">
+<script type="module" src="studio.mjs"></script>
+</head>
+<body>
+<header>
+  <div class="word"><img src="mark.svg" width="33" height="33" alt="">Disc Art Lab</div>
+  <nav><button data-dialog="guide"><i data-icon="book"></i>사용 가이드</button>
+    <button class="helper" data-dialog="mac"><i data-icon="laptop"></i>Mac에서 굽기</button></nav>
+</header>
+<main>
+  <section class="stage" id="stage" aria-label="디스크 미리보기">
+    <div class="stageHead">
+      <div class="stageName"><span class="blueDot"></span>미리보기</div>
+      <button class="shade" id="shade" aria-pressed="true"><i data-icon="sun"></i>빛 반사<span class="switch"></span></button>
+    </div>
+    <div class="board" id="board">
+      <div class="sheet" id="sheet"><canvas id="disc" width="1600" height="1600" role="img" aria-label="선택한 그래픽의 디스크 반사광 시뮬레이션"></canvas></div>
+      <b class="reg r1"></b><b class="reg r2"></b><b class="reg r3"></b><b class="reg r4"></b>
+    </div>
+    <div class="stageBottom">
+      <span class="code" id="code">DVD-R &nbsp; / &nbsp; Ø 120 mm</span>
+      <div class="mag">
+        <button id="less" aria-label="미리보기 축소" title="미리보기 축소"><i data-icon="minus"></i></button>
+        <button id="zoom" aria-label="미리보기 배율 초기화" title="100%로 돌아가기">100%</button>
+        <button id="more" aria-label="미리보기 확대" title="미리보기 확대"><i data-icon="plus"></i></button>
+      </div>
+      <button id="expand" aria-label="미리보기 크게 보기" title="크게 보기" aria-pressed="false"><i data-icon="expand"></i></button>
+    </div>
+  </section>
+  <aside>
+    <div class="top"><h1>디스크 설정</h1><button class="quiet" id="reset"><i data-icon="reset"></i>초기화</button></div>
+    <fieldset id="form">
+      <legend class="sr">디자인 작업</legend>
+      <section>
+        <h2>미디어</h2>
+        <div class="media">
+          <button id="dvd" aria-pressed="true"><i data-icon="dvd"></i>DVD-R</button>
+          <button id="cd" aria-pressed="false"><i data-icon="cd"></i>CD-RW</button>
+        </div>
+        <div class="spec"><span id="medium">Verbatim AZO · 43523</span><span id="capacity">4.7 GB</span></div>
+      </section>
+      <div class="rule"></div>
+      <section>
+        <h2>아트워크</h2>
+        <div class="artTabs" id="patterns" aria-label="기본 패턴"></div>
+        <div class="drop" id="drop">
+          <button id="choose"><i data-icon="upload"></i><span id="fileLabel">이미지 선택 또는 드래그</span></button>
+          <button hidden id="unload" aria-label="이미지 제거"><i data-icon="x"></i></button>
+        </div>
+        <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/avif,image/heic,image/heif" hidden>
+      </section>
+      <div class="rule"></div>
+      <section class="controls">
+        <div class="row"><label for="scale">크기</label><input type="range" min="50" max="200" value="100" step="1" id="scale"><output for="scale">100%</output></div>
+        <div class="row"><label for="angle">회전</label><input type="range" min="-180" max="180" value="0" id="angle"><output for="angle">0°</output></div>
+        <div class="row" id="thresholdRow" hidden><label for="threshold">명암</label><input type="range" min="1" max="254" value="128" id="threshold"><output for="threshold">128</output></div>
+        <div class="row"><label for="invert">색상 반전</label><button id="invert" class="switch" aria-label="색상 반전" aria-pressed="false"></button></div>
+      </section>
+    </fieldset>
+    <div class="actions">
+      <div class="notice" id="notice" role="status" aria-live="polite"></div>
+      <button id="start" class="primary"><i data-icon="save"></i><span id="startLabel">ISO 파일 만들기</span></button>
+      <div class="secondary"><button id="save"><i data-icon="picture"></i>디자인 PNG 저장</button><span></span><button id="about" data-dialog="about"><i data-icon="info"></i>프로젝트 정보</button></div>
+    </div>
+  </aside>
+</main>
+<dialog id="popup" aria-labelledby="modalTitle"><div class="dialogHead"><h2 id="modalTitle"></h2><button id="close" aria-label="닫기"><i data-icon="x"></i></button></div><div id="body"></div></dialog>
+<template id="guide">
+  <ol class="steps">
+    <li><b>디스크 포장에 적힌 품번을 확인하세요</b><p>Verbatim DVD-R 43523 또는 CD-RW 43480을 선택하세요. 다른 품번은 무늬가 휘거나 흐려질 수 있습니다.</p></li>
+    <li><b>패턴을 고르거나 사진을 올리세요</b><p>이미지는 기기 안에서 흑백으로 변환됩니다. 중요한 부분은 가운데 구멍을 피하세요. 빛 반사와 미리보기 배율은 기록 파일에 영향을 주지 않습니다.</p></li>
+    <li><b>기록 파일을 저장하세요</b><p>파일 만들기를 누르고 로컬 폴더에 저장하세요. 브라우저가 처리하는 동안 이 탭을 열어 두세요. Chrome 또는 Edge 데스크톱을 권장합니다.</p></li>
+    <li><b>맥에서 한 장을 구워보세요</b><p>외장 라이터를 연결하고 빈 디스크를 넣으세요. Mac에서 굽기 안내에 따라 저장한 파일을 선택하세요.</p></li>
+  </ol>
+  <p class="callout">웹에서 선택한 사진은 서버에 전송되지 않습니다. 화면은 무늬와 빛 반사의 예시이며 실제 디스크에서는 보는 각도에 따라 밝기가 달라집니다.</p>
+  <button class="primary" data-dialog="mac">Mac에서 굽기 안내</button>
+</template>
+<template id="mac">
+  <p>ODD는 맥에 직접 연결하세요. 이 페이지에서는 디자인 파일을 만들고, 실제 드라이브 확인과 기록은 맥에서 진행합니다.</p>
+  <ol class="steps">
+    <li><b>빈 디스크와 완성 파일을 준비하세요</b><p>DVD-R은 .iso, CD-RW는 .wav 파일을 사용합니다. PNG는 미리보기용입니다. CD의 WAV는 큰 잡음이 날 수 있으니 재생하지 마세요. 기록할 파일 하나를 임시로 복사할 여유 공간을 남겨 두세요.</p></li>
+    <li><b>기록 도우미를 여세요</b><p>아래 AppleScript 원본을 내려받아 맥의 스크립트 편집기에서 엽니다. 내용을 확인한 뒤 상단 ▶ 실행을 누르세요. 다운로드만으로 실행되지는 않습니다.</p></li>
+    <li><b>파일과 디스크를 확인하세요</b><p>생성한 파일을 고르세요. 드라이브가 한 대이고 매체 종류와 용량이 맞을 때만 품번 확인창이 나타납니다. 기록을 확정하기 전까지는 디스크에 쓰지 않습니다.</p></li>
+  </ol>
+  <p class="callout">DVD-R은 한 번만 쓸 수 있습니다. 빈 CD-RW만 지원하며 기존 내용을 지우지 않습니다. 실제 기록 결과는 기기별로 달라질 수 있습니다.</p>
+  <a class="primary" href="Disc-Art-Lab.applescript" download="Disc-Art-Lab.applescript"><i data-icon="save"></i>Mac 기록 도우미 받기</a>
+</template>
+<template id="about">
+  <p>Disc Art Lab은 사진과 패턴을 광디스크 기록면의 무늬로 변환하는 도구입니다. 흑백 패턴을 디스크의 나선형 기록 경로에 맞춰 배치합니다.</p>
+  <p>이 브라우저 버전은 <a href="https://github.com/JiaFeiMiao-K-Cat/DiscImageStudio/releases/tag/v1.8.0" target="_blank" rel="noopener noreferrer">Disc Image Studio</a>와 <a href="https://github.com/arduinocelentano/cdimage" target="_blank" rel="noopener noreferrer">CDImage</a>를 기반으로 만듭니다.</p>
+  <p><a href="CREDITS.md" download>기여자와 소스 안내</a> · <a href="LICENSE.txt" target="_blank" rel="noopener">GPL v3</a> · <a href="disc-art-web-source.zip" download>웹 소스 다운로드</a></p>
+  <p class="callout">외부 분석 도구나 업로드 서버를 사용하지 않습니다. 연결·기록 권한은 웹에서 요청하지 않습니다.</p>
+</template>
+</body>
+</html>
