@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { media } from './encoder.mjs';
+import { artRadius,media } from './encoder.mjs';
 export const names=['회전 격자','물결','동심원','체크','별빛'];
 const tau=2*Math.PI;
 const circle=(c,r,fill,stroke,w=1)=>{
@@ -57,6 +57,10 @@ export function artwork(state,size){
   ctx.rotate(state.angle*Math.PI/180);ctx.scale(state.scale/100,state.scale/100);
   if(state.image){
     const img=state.image, ratio=size/Math.min(img.width,img.height);
+    if(state.template){
+      const factor=60/artRadius(state.kind);
+      ctx.scale(factor,factor);
+    }
     ctx.drawImage(img,-img.width*ratio/2,-img.height*ratio/2,img.width*ratio,img.height*ratio);
   }else{
     ctx.scale(size/116,size/116); pattern(ctx,state.pattern);
@@ -83,7 +87,7 @@ function metallic(ctx,phase=0){
 }
 export function renderDisc(canvas,art,kind,light=true,phase=0){
   const ctx=canvas.getContext('2d'), w=canvas.width, s=media[kind];
-  const u=w/120, outer=s.r1*u, inner=s.r0*u, radius=w/2-3;
+  const u=w/120, outer=artRadius(kind)*u, inner=s.r0*u, radius=w/2-3;
   ctx.resetTransform();ctx.clearRect(0,0,w,w);ctx.save();ctx.translate(w/2,w/2);
   const foil=metallic(ctx,phase-.24);
   circle(ctx,radius,'#bac0c9','#8c929c',1.5);

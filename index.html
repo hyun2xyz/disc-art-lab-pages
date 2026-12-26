@@ -14,21 +14,33 @@
 <body>
 <header>
   <div class="word"><img src="mark.svg" width="33" height="33" alt="">Disc Art Lab</div>
-  <nav><button data-dialog="guide"><i data-icon="book"></i>사용 가이드</button>
+  <nav>
+    <button data-dialog="template"><i data-icon="template"></i>AI 템플릿</button>
+    <button data-dialog="guide" aria-label="사용 가이드"><i data-icon="book"></i><span>사용 가이드</span></button>
     <button class="helper" data-dialog="mac"><i data-icon="laptop"></i>Mac에서 굽기</button></nav>
 </header>
 <main>
   <section class="stage" id="stage" aria-label="디스크 미리보기">
     <div class="stageHead">
       <div class="stageName"><span class="blueDot"></span>미리보기</div>
+      <div class="modes" role="group" aria-label="보기 방식">
+        <button id="flat" aria-pressed="true">2D</button>
+        <button id="orbit" aria-pressed="false" aria-controls="model">3D</button>
+      </div>
       <button class="shade" id="shade" aria-pressed="true"><i data-icon="sun"></i>빛 반사<span class="switch"></span></button>
     </div>
     <div class="board" id="board">
-      <div class="sheet" id="sheet"><canvas id="disc" width="1600" height="1600" role="img" aria-label="선택한 그래픽의 디스크 반사광 시뮬레이션"></canvas></div>
+      <div class="sheet" id="sheet"><canvas id="disc" width="1600" height="1600" role="img" aria-label="선택한 그래픽의 디스크 반사광 시뮬레이션"></canvas>
+        <canvas id="model" width="1350" height="1350" tabindex="0" role="img" aria-label="디스크 3D 보기. 드래그 또는 방향키로 돌리기, Home 키로 각도 복원" hidden></canvas>
+      </div>
       <b class="reg r1"></b><b class="reg r2"></b><b class="reg r3"></b><b class="reg r4"></b>
     </div>
     <div class="stageBottom">
       <span class="code" id="code">DVD-R &nbsp; / &nbsp; Ø 120 mm</span>
+      <div id="turnTools" hidden>
+        <button id="flip" aria-label="디스크 뒤집기" title="디스크 뒤집기"><i data-icon="flip"></i><span id="face">기록면</span></button>
+        <button id="home" aria-label="3D 시점 초기화" title="시점 초기화"><i data-icon="reset"></i></button>
+      </div>
       <div class="mag">
         <button id="less" aria-label="미리보기 축소" title="미리보기 축소"><i data-icon="minus"></i></button>
         <button id="zoom" aria-label="미리보기 배율 초기화" title="100%로 돌아가기">100%</button>
@@ -36,6 +48,7 @@
       </div>
       <button id="expand" aria-label="미리보기 크게 보기" title="크게 보기" aria-pressed="false"><i data-icon="expand"></i></button>
     </div>
+    <span id="hint" hidden>드래그해서 돌려 보세요</span>
   </section>
   <aside>
     <div class="top"><h1>디스크 설정</h1><button class="quiet" id="reset"><i data-icon="reset"></i>초기화</button></div>
@@ -57,6 +70,10 @@
           <button id="choose"><i data-icon="upload"></i><span id="fileLabel">이미지 선택 또는 드래그</span></button>
           <button hidden id="unload" aria-label="이미지 제거"><i data-icon="x"></i></button>
         </div>
+        <div id="fit" class="row" hidden>
+          <label for="actual">120 mm 템플릿 맞춤</label>
+          <button class="switch" id="actual" aria-label="120 mm 템플릿 맞춤" aria-pressed="false"></button>
+        </div>
         <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/avif,image/heic,image/heif" hidden>
       </section>
       <div class="rule"></div>
@@ -75,15 +92,37 @@
   </aside>
 </main>
 <dialog id="popup" aria-labelledby="modalTitle"><div class="dialogHead"><h2 id="modalTitle"></h2><button id="close" aria-label="닫기"><i data-icon="x"></i></button></div><div id="body"></div></dialog>
+<template id="template">
+  <div class="sizes">
+    <svg viewBox="0 0 132 132" aria-hidden="true">
+      <circle cx="66" cy="66" r="60" fill="white" stroke="#939dac"/>
+      <circle cx="66" cy="66" r="41" fill="none" stroke="#dae2ff" stroke-width="30"/>
+      <g fill="none" stroke="#284bfa"><circle cx="66" cy="66" r="56"/><circle cx="66" cy="66" r="26"/></g>
+      <path d="M66 1v130M1 66h130" stroke="#94a1b9" stroke-width=".7" stroke-dasharray="2.5 2.5"/>
+      <circle cx="66" cy="66" r="7.5" fill="#f5f6f8" stroke="#939dac"/>
+    </svg>
+    <div><b>120 × 120 mm</b><p>중앙 구멍 Ø 15 mm</p>
+      <strong>권장 영역 Ø 52–112 mm</strong><br>중심에서 26–56 mm</div>
+  </div>
+  <a class="primary" href="Disc-Art-Lab-120mm.ai" download><i data-icon="save"></i>Illustrator 템플릿 받기 (.ai)</a>
+  <a class="specLink" href="Disc-Art-Lab-Guide.txt" download>규격 가이드 저장 (.txt)</a>
+  <ol class="steps">
+    <li><b>DESIGN 레이어에 그리세요</b><p>흰 바탕에 검정으로 작업하고 글자와 로고는 SAFE 원 두 개 사이에 두세요. 안내선이 보이지 않으면 Illustrator에서 보기 → 안내선 → 안내선 표시를 켜세요.</p></li>
+    <li><b>아트보드 한 장을 PNG로 내보내세요</b><p>화면에 맞게 내보내기에서 아트보드와 PNG를 선택하고 폭을 2,400 px로 설정하세요. 투명한 부분은 흰색으로 처리합니다.</p></li>
+    <li><b>PNG를 이 창에 넣으세요</b><p>이 창을 닫고 PNG를 끌어 놓으세요. 파일명이 Disc-Art-Lab-120mm로 시작하면 자동으로 맞춥니다. 다른 이름은 ‘120 mm 템플릿 맞춤’을 켜세요. 실측을 유지하려면 크기 100%와 회전 0°를 유지하세요.</p></li>
+  </ol>
+  <p class="callout">두 프리셋의 공통 권장 범위입니다. 실제 결과는 매체와 드라이브 보정에 따라 달라집니다. 웹에서는 AI 원본을 직접 열 수 없습니다.</p>
+</template>
 <template id="guide">
   <ol class="steps">
     <li><b>디스크 포장에 적힌 품번을 확인하세요</b><p>Verbatim DVD-R 43523 또는 CD-RW 43480을 선택하세요. 다른 품번은 무늬가 휘거나 흐려질 수 있습니다.</p></li>
-    <li><b>패턴을 고르거나 사진을 올리세요</b><p>이미지는 기기 안에서 흑백으로 변환됩니다. 중요한 부분은 가운데 구멍을 피하세요. 빛 반사와 미리보기 배율은 기록 파일에 영향을 주지 않습니다.</p></li>
+    <li><b>패턴을 고르거나 사진을 올리세요</b><p>이미지는 기기 안에서 흑백으로 변환됩니다. 중요한 부분은 가운데 구멍을 피하세요. 3D를 누르고 드래그하거나 방향키로 돌려 보세요. 빛 반사와 미리보기 시점, 배율은 기록 파일에 영향을 주지 않습니다.</p></li>
     <li><b>기록 파일을 저장하세요</b><p>파일 만들기를 누르고 로컬 폴더에 저장하세요. 브라우저가 처리하는 동안 이 탭을 열어 두세요. Chrome 또는 Edge 데스크톱을 권장합니다.</p></li>
     <li><b>맥에서 한 장을 구워보세요</b><p>외장 라이터를 연결하고 빈 디스크를 넣으세요. Mac에서 굽기 안내에 따라 저장한 파일을 선택하세요.</p></li>
   </ol>
   <p class="callout">웹에서 선택한 사진은 서버에 전송되지 않습니다. 화면은 무늬와 빛 반사의 예시이며 실제 디스크에서는 보는 각도에 따라 밝기가 달라집니다.</p>
   <button class="primary" data-dialog="mac">Mac에서 굽기 안내</button>
+  <button class="link" data-dialog="template">Illustrator 규격과 AI 템플릿</button>
 </template>
 <template id="mac">
   <p>ODD는 맥에 직접 연결하세요. 이 페이지에서는 디자인 파일을 만들고, 실제 드라이브 확인과 기록은 맥에서 진행합니다.</p>

@@ -49,6 +49,17 @@ function spiral(d) {
   };
 }
 
+// The last CD sector used on this recorder ends slightly before the geometry boundary.
+const measured=new Map();
+export function artRadius(kind){
+  if(!measured.has(kind)){
+    const d=media[kind],p=new Float64Array(3);
+    if(d.geometry!==d.sectors)spiral(d)(d.sectors,p);
+    measured.set(kind,d.geometry===d.sectors?d.r1:p[0]);
+  }
+  return measured.get(kind);
+}
+
 function dvdTables() {
   // ECMA-267 data-frame payload whitening and sync positions, not CSS.
   const seeds=[1,0x5500,2,0x2a00,4,0x5400,8,0x2800,16,0x5000,32,0x2001,64,0x4002,128,5];

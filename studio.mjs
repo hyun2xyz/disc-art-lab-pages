@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { artwork,renderDisc,names } from './art.mjs';
-import { media } from './encoder.mjs';
+import { viewer } from './disc3d.mjs';
+import { artRadius, media } from './encoder.mjs';
 
 const q=s=>document.querySelector(s), el=id=>document.getElementById(id);
 const icons={
+  template:'M5 3h14v18H5zM8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 11v2',
+  flip:'M8 4c-4 1-6 4-6 8s2 7 6 8m8-16c4 1 6 4 6 8s-2 7-6 8M2 6v6h5M22 18v-6h-5M12 3v18',
   book:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
   laptop:'M4 17V5h16v12M2 18h20l-1 2H3z',
   sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0',
@@ -24,13 +27,47 @@ function hydrate(node){
   }
 }
 hydrate(document);
-const initial={kind:'dvd',pattern:0,image:null,invert:false,scale:100,angle:0,threshold:128};
+const initial={kind:'dvd',pattern:0,image:null,template:false,invert:false,scale:100,angle:0,threshold:128};
 let state={...initial}, light=true, zoom=100, source, redraw, request=0;
 const popup=el('popup'),body=el('body');
 let job=null,download=null,tempFile;
 function button(id,active){el(id).setAttribute('aria-pressed',String(active))}
 function notice(text){el('notice').textContent=text}
 function name(ext){return 'Disc-Art-'+media[state.kind].sku+'.'+ext}
+let scene,spatial=false;
+function flatView(){
+  spatial=false;
+  button('flat',true);button('orbit',false);
+  el('disc').hidden=false;el('code').hidden=false;
+  el('model').hidden=true;el('turnTools').hidden=true;el('hint').hidden=true;
+}
+function unavailable(){
+  flatView();
+  notice('3D를 표시할 수 없어 2D로 돌아왔습니다. WebGL을 지원하는 브라우저를 사용하세요.');
+}
+function updateScene(){
+  if(!spatial||!source)return;
+  try{
+    if(!scene.ready)return unavailable();
+    scene.update(source,media[state.kind].r0,artRadius(state.kind),light);
+  }catch{unavailable()}
+}
+el('flat').onclick=flatView;
+el('orbit').onclick=()=>{
+  if(spatial)return;
+  try{
+    scene??=viewer(el('model'),face=>{el('face').textContent=face},unavailable);
+    spatial=true;
+    button('flat',false);button('orbit',true);
+    el('disc').hidden=true;el('code').hidden=true;
+    el('model').hidden=false;el('turnTools').hidden=false;el('hint').hidden=false;
+    notice('');refresh();
+  }catch{unavailable()}
+};
+el('flip').onclick=()=>scene.flip();
+el('home').onclick=()=>scene.reset();
+el('model').addEventListener('pointerdown',()=>{el('hint').hidden=true});
+el('model').addEventListener('keydown',()=>{el('hint').hidden=true});
 function refresh(){
   const dvd=state.kind==='dvd', m=media[state.kind];
   button('dvd',dvd);button('cd',!dvd);button('invert',state.invert);button('shade',light);
@@ -41,6 +78,8 @@ function refresh(){
   el('thresholdRow').hidden=!state.image;
   el('fileLabel').textContent=state.image?state.fileName:'이미지 선택 또는 드래그';
   el('unload').hidden=!state.image;
+  el('fit').hidden=!state.image;
+  button('actual',state.template);
   for(let i=0;i<names.length;i++) button('p'+i,!state.image&&i===state.pattern);
   for(const id of ['angle','scale','threshold']){
     const range=el(id);range.value=state[id];
@@ -49,8 +88,9 @@ function refresh(){
   }
   cancelAnimationFrame(redraw);
   redraw=requestAnimationFrame(()=>{
-    source=artwork(state,1400).surface;
+    source=artwork(state,spatial?2048:1400).surface;
     renderDisc(el('disc'),source,state.kind,light);
+    updateScene();
   });
 }
 function magnify(n){
@@ -59,7 +99,7 @@ function magnify(n){
   el('zoom').textContent=zoom+'%';el('more').disabled=zoom>=170;el('less').disabled=zoom<=50;
 }
 function unload(){
-  request++;state.image?.close?.();state.image=null;el('file').value='';
+  request++;state.image?.close?.();state.image=null;state.template=false;el('file').value='';
   state.threshold=128;notice('');
 }
 function loadPattern(i){
@@ -76,6 +116,10 @@ names.forEach((label,i)=>{
 });
 for(const kind of ['cd','dvd'])el(kind).onclick=()=>{state.kind=kind;notice('');refresh()};
 for(const id of ['scale','angle','threshold'])el(id).oninput=e=>{state[id]=+e.target.value;refresh()};
+el('actual').onclick=()=>{
+  if(state.image.width!==state.image.height){notice('아트보드 전체를 정사각형 PNG로 내보내세요.');return}
+  state.template=!state.template;state.scale=100;state.angle=0;notice('');refresh();
+};
 el('invert').onclick=()=>{state.invert=!state.invert;refresh()};
 el('shade').onclick=()=>{light=!light;refresh()};
 el('less').onclick=()=>magnify(zoom-10);el('more').onclick=()=>magnify(zoom+10);el('zoom').onclick=()=>magnify(100);
@@ -87,16 +131,19 @@ el('expand').onclick=()=>{
   document.body.style.overflow=big?'hidden':'';
 };
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!popup.open&&el('stage').classList.contains('enlarged'))el('expand').click()});
-el('reset').onclick=()=>{unload();state={...initial};light=true;magnify(100);refresh()};
+el('reset').onclick=()=>{unload();state={...initial};light=true;flatView();scene?.reset();magnify(100);refresh()};
 el('unload').onclick=()=>loadPattern(state.pattern);
 async function choose(file){
   if(!file||popup.open)return;
   const id=++request;
   try{
+    if(/\.ai$/i.test(file.name)){info('template');return}
     if(file.size>40*1024**2||!/^image\/(png|jpeg|webp|avif|heic|heif)$/i.test(file.type))throw Error();
     const img=await createImageBitmap(file);
     if(request!==id||popup.open){img.close();return}
-    unload();state.image=img;state.fileName=file.name;state.scale=100;state.angle=0;state.invert=false;refresh();
+    unload();state.image=img;state.fileName=file.name;
+    state.template=img.width===img.height&&/^Disc-Art-Lab-120mm.*\.png$/i.test(file.name);
+    state.scale=100;state.angle=0;state.invert=false;refresh();
   }catch{notice('이미지를 열 수 없습니다. 40MB 이하 PNG 또는 JPG를 사용하세요.')}
 }
 el('choose').onclick=()=>el('file').click();
@@ -114,7 +161,7 @@ function dialog(title,html){
   if(!popup.open)popup.showModal();
   popup.scrollTop=0;el('close').focus();
 }
-function info(id){dialog({guide:'사용 가이드',mac:'Mac에서 굽기',about:'Disc Art Lab'}[id],el(id).innerHTML)}
+function info(id){dialog({template:'Illustrator 템플릿',guide:'사용 가이드',mac:'Mac에서 굽기',about:'Disc Art Lab'}[id],el(id).innerHTML)}
 document.addEventListener('click',e=>{const trigger=e.target.closest('[data-dialog]');if(trigger&&!job)info(trigger.dataset.dialog)});
 el('close').onclick=()=>{if(!job)popup.close()};
 popup.oncancel=e=>{if(job)e.preventDefault()};
@@ -241,3 +288,4 @@ async function clean(){
 }
 clean().catch(()=>{});
 refresh();
+if(new URLSearchParams(location.search).get("view")==="3d")el("orbit").click();
