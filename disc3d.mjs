@@ -34,20 +34,23 @@ void main(){
   float s=sin(2.*a+3.*n.x+1.7*n.y);
   float sweep=.5+.5*cos(4.*a-3.6*n.x+2.*n.y);
   float shade=.65+.19*sweep+.11*s+.07*facing+.24*gloss;
-  vec3 metal=vec3(.945,.959,1.)*shade;
+  vec3 metal=vec3(.88,.98,.98)*shade;
   float facet=abs(abs(wave)-.21);
-  vec3 spectral=.5+.5*cos(29.*abs(wave)+2.*n.x-2.*n.y+r*.021+vec3(.1,2.2,4.1));
-  vec3 foil=metal+(.09+.31*exp(-76.*facet*facet))*(spectral-.38)+.16*pow(sweep,14.);
+  // A single cyan reflection band around a neutral metallic highlight.
+  vec3 cyan=vec3(0.,1.,1.);
+  float band=exp(-60.*facet*facet);
+  float gleam=.5+.5*cos(29.*abs(wave)+2.*n.x-2.*n.y+r*.021);
+  vec3 foil=mix(metal,cyan*(.84+.22*gleam),.10+.90*band)+.18*pow(sweep,14.);
   float track=sin(r*12.)*.024;
   vec3 color;
   if(abs(face)<.5){
     vec3 normal=rotation*vec3(normalize(local.xy),0.);
     float edge=abs(dot(h,normal));
-    color=vec3(.58,.61,.68)*(.69+.41*edge)+.38*pow(edge,12.)+.09*sin(520.*local.z);
+    color=vec3(.37,.74,.74)*(.69+.41*edge)+.38*pow(edge,12.)+.09*sin(520.*local.z);
   }else if(r<radii.x){
     float bevel=.21*cos(12.*r)*smoothstep(14.5,15.,r)*(1.-smoothstep(16.,17.,r));
     float marks=smoothstep(radii.x-3.9,radii.x-3.7,r)*(1.-smoothstep(radii.x-2.3,radii.x-2.1,r));
-    color=mix(vec3(.92,.93,.96),metal,.37)+bevel-.07*marks*step(.0,sin(a*186.+sin(a*17.)));
+    color=mix(vec3(.88,.95,.95),metal,.37)+bevel-.07*marks*step(.0,sin(a*186.+sin(a*17.)));
     if(r<8.2 || r>radii.x-1.1)color=foil;
     if(abs(r-8.)<.13 || abs(r-16.8)<.09 || abs(r-radii.x+1.22)<.1)color*=.61;
   }else if(r>radii.y){
@@ -55,14 +58,14 @@ void main(){
     if(r>59.72||r<radii.y+.14)color*=.56;
   }else if(face<0.){
     // A generic label face. It has no copy of the data image.
-    color=lit?mix(vec3(.81,.83,.87),metal,.46)+track*.18:vec3(.85,.86,.89);
+    color=lit?mix(vec3(.70,.9,.9),metal,.46)+track*.18:vec3(.86);
   }else{
     vec2 uv=.5+local.xy*vec2(30.,-30.)/radii.y;
     float pixel=texture2D(ink,uv).r;
-    vec3 dark=vec3(.064,.083,.13)+foil*(.06+.085*sweep)+.19*gloss;
+    vec3 dark=vec3(.018,.069,.069)+foil*(.06+.085*sweep)+.19*gloss;
     color=lit?mix(dark,foil+track,pixel):vec3(pixel);
   }
-  if(lit)color=mix(color,vec3(.87,.9,.98),.24*pow(1.-incidence,3.));
+  if(lit)color=mix(color,vec3(.77,1.,1.),.24*pow(1.-incidence,3.));
   gl_FragColor=vec4(color,1.);
 }`;
 

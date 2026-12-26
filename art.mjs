@@ -81,8 +81,10 @@ export function artwork(state,size){
 }
 function metallic(ctx,phase=0){
   const gradient=ctx.createConicGradient(phase,0,0);
-  const spectrum=[[0,'#939ba5'],[.038,'#e7edf5'],[.075,'#fff'],[.104,'#d4e3ff'],[.122,'#a8dcff'],[.146,'#bcffed'],[.162,'#fff6be'],[.18,'#ffccd9'],[.206,'#e3d4ff'],[.24,'#fafbff'],[.30,'#a3a8b1'],[.374,'#e9ecf0'],[.417,'#fff'],[.469,'#b9c0cd'],[.5,'#939ba5']];
-  for(let k=0;k<2;k++) for(const [p,col] of spectrum)gradient.addColorStop(k*.5+p,col);
+  const sheen=[[0,'#608686'],[.038,'#cbeeee'],[.075,'#fff'],[.104,'#beffff'],
+    [.135,'#00ffff'],[.161,'#00e3e3'],[.19,'#5affff'],[.224,'#faffff'],
+    [.30,'#8aabab'],[.374,'#d9fafa'],[.417,'#fff'],[.469,'#87cccc'],[.5,'#608686']];
+  for(let k=0;k<2;k++) for(const [p,col] of sheen)gradient.addColorStop(k*.5+p,col);
   return gradient;
 }
 export function renderDisc(canvas,art,kind,light=true,phase=0){
@@ -100,12 +102,14 @@ export function renderDisc(canvas,art,kind,light=true,phase=0){
   if(light){
     ctx.globalCompositeOperation='lighten';
     const ink=ctx.createConicGradient(phase-.24,0,0);
-    for(const [n,c] of [[0,'#121623'],[.075,'#292c35'],[.14,'#364653'],[.2,'#3b3553'],[.3,'#121520'],[.45,'#323642'],[.5,'#121623'],[.61,'#232e48'],[.67,'#544a3b'],[.76,'#202531'],[.86,'#171820'],[1,'#121623']])ink.addColorStop(n,c);
+    for(const [n,c] of [[0,'#071414'],[.075,'#102121'],[.14,'#104848'],[.2,'#0b3131'],
+      [.3,'#071515'],[.45,'#143030'],[.5,'#071414'],[.61,'#163d3d'],[.67,'#105858'],
+      [.76,'#0d2828'],[.86,'#071818'],[1,'#071414']])ink.addColorStop(n,c);
     ctx.fillStyle=ink;ctx.fillRect(-w/2,-w/2,w,w);
     ctx.globalCompositeOperation='multiply';
     ctx.fillStyle=foil;ctx.fillRect(-w/2,-w/2,w,w);
     ctx.globalCompositeOperation='source-over';
-    for(let i=inner;i<outer;i+=3.5)circle(ctx,i,null,'rgba(28,30,42,.11)',1);
+    for(let i=inner;i<outer;i+=3.5)circle(ctx,i,null,'rgba(10,37,37,.11)',1);
     const glint=ctx.createConicGradient(phase-.24,0,0);
     for(const a of [.087,.167,.402,.578,.665,.898]){
       glint.addColorStop(a-.033,'#ffffff00');glint.addColorStop(a,'#ffffff55');glint.addColorStop(a+.033,'#ffffff00');
@@ -119,13 +123,13 @@ export function renderDisc(canvas,art,kind,light=true,phase=0){
     circle(ctx,inner+1,foil,'#565c66',1.6);
     circle(ctx,inner-.3*u,metallic(ctx,phase+.35),'#fcfcfd',2);
     const ring=ctx.createRadialGradient(0,0,7*u,0,0,inner);
-    [[0,'#f4f6f9'],[.31,'#d9dce2'],[.43,'#eceff4'],[.53,'#c7cbd1'],[.6,'#f3f4f7'],[.94,'#fbfcfd'],[1,'#d7d9e0']].forEach(([x,c])=>ring.addColorStop(x,c));
+    [[0,'#ebf8f8'],[.31,'#c6dede'],[.43,'#e6fafa'],[.53,'#b0cccc'],[.6,'#e6ffff'],[.94,'#faffff'],[1,'#c9e4e4']].forEach(([x,c])=>ring.addColorStop(x,c));
     circle(ctx,inner-1.25*u,ring,'#a3a9b1',1.8);
     ctx.globalAlpha=.24;circle(ctx,inner-1.28*u,metallic(ctx,phase+.22));ctx.globalAlpha=1;
     circle(ctx,inner-1.56*u,null,'#fff',2.5);
     for(let i=0;i<215;i++){
       const a=i*tau/215;
-      ctx.fillStyle='rgba(69,71,82,'+(.07+.16*(Math.sin(384*i)+1)/2)+')';
+      ctx.fillStyle='rgba(47,76,76,'+(.07+.16*(Math.sin(384*i)+1)/2)+')';
       band(ctx,inner-3.7*u,inner-2.4*u,a,a+.004+(.5+.5*Math.sin(i*13))*.015);
     }
     circle(ctx,inner-4.15*u,null,'#b7bac1',1.5);
